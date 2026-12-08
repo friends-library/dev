@@ -5,11 +5,12 @@ on: [pull_request]
 jobs:
   pdfpreview:
     name: pdf-previews
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.ref != 'refs/heads/master'
     env:
       PRINCE_BIN: /home/runner/bin/prince-books
       PRINCE_NAME: prince-books-20240705-ubuntu24.04-amd64
+      PRINCE_SHA256: 31983bd14326d9327d78515078914b5216fe2e0fade8c58eb891bc5834bde45f
       CLOUD_STORAGE_BUCKET_URL: ${{ secrets.CLOUD_STORAGE_BUCKET_URL }}
       CLOUD_STORAGE_BUCKET: ${{ secrets.CLOUD_STORAGE_BUCKET }}
       CLOUD_STORAGE_ENDPOINT: ${{ secrets.CLOUD_STORAGE_ENDPOINT }}
@@ -21,13 +22,27 @@ jobs:
       - name: install prince deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgif7
-          sudo apt-get install -y libavif-dev
-      - name: download pdf binary
+          sudo apt-get install -y libgif7 libavif-dev libjpeg-turbo8
+      - name: Install and verify Prince for Books
+        shell: bash
         run: |
-          curl -s ${CLOUD_STORAGE_BUCKET_URL}/actions/${PRINCE_NAME}.tar.gz > ~/prince.tar.gz
-          tar -xvzf ~/prince.tar.gz -C ~ > /dev/null
-          printf "$HOME\n" | ~/${PRINCE_NAME}/install.sh
+          set -euo pipefail
+          work_dir="$(mktemp -d "$RUNNER_TEMP/prince-preview.XXXXXX")"
+          trap 'rm -rf -- "$work_dir"' EXIT
+          archive="$work_dir/prince.tar.gz"
+          # Use the upstream archive; the identically named storage object held a 2019 build.
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 120 \
+            --proto '=https' --proto-redir '=https' \
+            --output "$archive" "https://www.princexml.com/download/${PRINCE_NAME}.tar.gz"
+          printf '%s  %s\n' "$PRINCE_SHA256" "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$work_dir"
+          installer="$work_dir/$PRINCE_NAME/install.sh"
+          test -f "$installer"
+          printf '%s\n' "$HOME" | sh "$installer"
+          "$PRINCE_BIN" --version
+          printf '%s\n' '<!doctype html><html><body><p>Prince for Books preview check</p></body></html>' \
+            | "$PRINCE_BIN" --input=html - -o "$work_dir/smoke.pdf"
+          test -s "$work_dir/smoke.pdf"
       - uses: 808sAndBR/file-changes-action@v1.2.5
       - name: create pdf previews
         uses: friends-library/dev/actions/ts-pack/actions/pdf@master
