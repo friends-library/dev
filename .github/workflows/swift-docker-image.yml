@@ -1,0 +1,67 @@
+name: swift-docker-image
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/docker/swift-ci/**'
+      - '.github/workflows/swift-docker-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-docker-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'friends-library/dev' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: extract swift version
+        id: swift-version
+        run: |
+          VERSION=$(grep 'swiftly install' .github/docker/swift-ci/Dockerfile | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: build and publish toolchain image
+        id: image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./.github/docker/swift-ci
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/friends-library/swift-ci:${{ steps.swift-version.outputs.version }}
+            ghcr.io/friends-library/swift-ci:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/friends-library/dev
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.description=Ubuntu 24.04 with Swift 6.3.1 and SwiftFormat 0.58.5
+      - name: verify toolchain
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          docker run --rm "ghcr.io/friends-library/swift-ci@$IMAGE_DIGEST" bash -e -c 'swift --version; swiftformat --version; test ! -e /prewarm'
+          echo "Published ghcr.io/friends-library/swift-ci@$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: verify anonymous pull
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          ANONYMOUS_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$ANONYMOUS_CONFIG"' EXIT
+          if ! docker --config "$ANONYMOUS_CONFIG" pull "ghcr.io/friends-library/swift-ci@$IMAGE_DIGEST"; then
+            echo '::error::Make friends-library/swift-ci public in GitHub package settings, then rerun this job.'
+            exit 1
+          fi

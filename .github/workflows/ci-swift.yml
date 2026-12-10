@@ -10,7 +10,7 @@ on:
 jobs:
   build-libs:
     runs-on: ubuntu-latest
-    container: ghcr.io/gertrude-app/api-ci-build:6.3.1
+    container: ghcr.io/friends-library/swift-ci:6.3.1
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
 
   test-libs:
     runs-on: ubuntu-latest
-    container: ghcr.io/gertrude-app/api-ci-build:6.3.1
+    container: ghcr.io/friends-library/swift-ci:6.3.1
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
 
   build-api:
     runs-on: ubuntu-latest
-    container: ghcr.io/gertrude-app/api-ci-build:6.3.1
+    container: ghcr.io/friends-library/swift-ci:6.3.1
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -112,7 +112,7 @@ jobs:
 
   test-api:
     runs-on: ubuntu-latest
-    container: ghcr.io/gertrude-app/api-ci-build:6.3.1
+    container: ghcr.io/friends-library/swift-ci:6.3.1
     env:
       DATABASE_HOST: postgres
     services:
@@ -136,16 +136,10 @@ jobs:
   swift-lint:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    container: ghcr.io/gertrude-app/api-ci-build:6.3.1
+    container: ghcr.io/friends-library/swift-ci:6.3.1
     steps:
       - name: checkout
         uses: actions/checkout@v4
-      - name: build
-        run: |
-          git clone --depth 1 --branch 0.58.5 https://github.com/nicklockwood/SwiftFormat
-          cd SwiftFormat && swift build -c debug
-          cp ./.build/debug/swiftformat /usr/local/bin
-          cd ../ && rm -rf SwiftFormat/
       - name: swiftlint
         run: /usr/local/bin/swiftformat . --lint
 
