@@ -124,9 +124,7 @@ extension UpdateEntity: Resolver {
       model = tokenScope
     }
 
-    guard await model.isValid() else {
-      throw ModelError.invalidEntity
-    }
+    try await model.validate()
 
     try await context.db.update(model)
 

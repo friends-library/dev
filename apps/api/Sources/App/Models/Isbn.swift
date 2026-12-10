@@ -19,7 +19,9 @@ struct Isbn: Codable, Sendable, Equatable {
 // extensions
 
 extension Isbn {
-  func isValid() async -> Bool {
-    self.code.rawValue.match(#"^978-1-64476-\d\d\d-\d$"#)
+  func validate() async throws {
+    if !self.code.rawValue.match(#"^978-1-64476-\d\d\d-\d$"#) {
+      throw self.invalid("Code must match the format 978-1-64476-XXX-X, with digits in place of X.")
+    }
   }
 }

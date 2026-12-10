@@ -47,7 +47,7 @@ final class DevDomainTests: AppTestCase, @unchecked Sendable {
         )]),
         in: .authed,
       )
-    }.toContain("invalid")
+    }.toContain("Short heading must start with an uppercase letter.")
 
     let created = try await EditionChapter.query().all(in: self.db)
     expect(created.isEmpty).toBeTrue()
@@ -68,7 +68,7 @@ final class DevDomainTests: AppTestCase, @unchecked Sendable {
         )]),
         in: .authed,
       )
-    }.toContain("invalid")
+    }.toContain("Short heading must start with an uppercase letter.")
 
     let remaining = try await EditionChapter.query()
       .where(.editionId == entities.edition.id)

@@ -20,7 +20,13 @@ struct FriendResidence: Codable, Sendable, Equatable {
 // extensions
 
 extension FriendResidence {
-  func isValid() async -> Bool {
-    self.city.firstLetterIsUppercase && self.region.firstLetterIsUppercase
+  func validate() async throws {
+    if !self.city.firstLetterIsUppercase {
+      throw self.invalid("City must start with an uppercase letter.")
+    }
+
+    if !self.region.firstLetterIsUppercase {
+      throw self.invalid("Region must start with an uppercase letter.")
+    }
   }
 }

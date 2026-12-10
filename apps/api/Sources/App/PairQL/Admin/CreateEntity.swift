@@ -80,7 +80,7 @@ extension CreateEntity: Resolver {
         paperbackOverrideSize: input.paperbackOverrideSize,
       )
       isbn.editionId = edition.id
-      guard await edition.isValid() else { throw ModelError.invalidEntity }
+      try await edition.validate()
       try await context.db.create(edition)
       try await context.db.update(isbn)
       return .success
@@ -148,9 +148,7 @@ extension CreateEntity: Resolver {
       )
     }
 
-    guard await model.isValid() else {
-      throw ModelError.invalidEntity
-    }
+    try await model.validate()
 
     try await context.db.create(model)
     return .success

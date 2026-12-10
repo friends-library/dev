@@ -26,9 +26,13 @@ struct RelatedDocument: Codable, Sendable, Equatable {
 // extensions
 
 extension RelatedDocument {
-  func isValid() async -> Bool {
-    self.description.count >= 85
-      && self.description.count <= 450
-      && !self.description.containsUnpresentableSubstring
+  func validate() async throws {
+    if self.description.count < 85 || self.description.count > 450 {
+      throw self.invalid("Description must be between 85 and 450 characters.")
+    }
+
+    if self.description.containsUnpresentableSubstring {
+      throw self.invalid("Description contains an unpresentable substring.")
+    }
   }
 }

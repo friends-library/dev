@@ -32,7 +32,17 @@ struct FriendQuote: Codable, Sendable, Equatable {
 // extensions
 
 extension FriendQuote {
-  func isValid() async -> Bool {
-    self.source.firstLetterIsUppercase && self.text.firstLetterIsUppercase && self.order > 0
+  func validate() async throws {
+    if !self.source.firstLetterIsUppercase {
+      throw self.invalid("Source must start with an uppercase letter.")
+    }
+
+    if !self.text.firstLetterIsUppercase {
+      throw self.invalid("Text must start with an uppercase letter.")
+    }
+
+    if self.order < 1 {
+      throw self.invalid("Order must be at least 1.")
+    }
   }
 }
