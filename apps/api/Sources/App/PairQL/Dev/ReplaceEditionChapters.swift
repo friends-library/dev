@@ -26,9 +26,7 @@ extension ReplaceEditionChapters: Resolver {
       EditionChapter(input: $0, editionId: input.editionId)
     }
     for chapter in chapters {
-      guard await chapter.isValid() else {
-        throw ModelError.invalidEntity
-      }
+      try await chapter.validate()
     }
     try await context.db.withTransaction { db in
       try await db.query(EditionChapter.self)

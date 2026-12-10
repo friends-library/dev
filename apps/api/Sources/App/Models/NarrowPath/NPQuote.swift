@@ -35,29 +35,41 @@ struct NPQuote: Codable, Sendable, Equatable {
 // extensions
 
 extension NPQuote {
-  func isValid() async -> Bool {
+  func validate() async throws {
     if self.friendId != nil, !self.isFriend {
-      false
-    } else if !self.isFriend, self.authorName == nil {
-      false
-    } else if self.friendId != nil, self.authorName != nil {
-      false
-    } else if self.quote.isEmpty {
-      false
-    } else if self.quote.contains("\n\n") {
-      false
-    } else if self.quote.hasPrefix("\n") {
-      false
-    } else if self.quote.hasSuffix("\n") {
-      false
-    } else if self.quote.count(where: { $0 == "_" }) % 2 != 0 {
-      // uneven number of underscores, invalid markdown -> html
-      false
-    } else if self.quote.contains("*") {
-      // we are only supporting italics now
-      false
-    } else {
-      true
+      throw self.invalid("Only Friends may have a friend ID.")
+    }
+
+    if !self.isFriend, self.authorName == nil {
+      throw self.invalid("Non-Friends must have an author name.")
+    }
+
+    if self.friendId != nil, self.authorName != nil {
+      throw self.invalid("Specify either a friend ID or an author name, not both.")
+    }
+
+    if self.quote.isEmpty {
+      throw self.invalid("Quote must not be empty.")
+    }
+
+    if self.quote.contains("\n\n") {
+      throw self.invalid("Quote must not contain consecutive newlines.")
+    }
+
+    if self.quote.hasPrefix("\n") {
+      throw self.invalid("Quote must not start with a newline.")
+    }
+
+    if self.quote.hasSuffix("\n") {
+      throw self.invalid("Quote must not end with a newline.")
+    }
+
+    if self.quote.count(where: { $0 == "_" }) % 2 != 0 {
+      throw self.invalid("Quote must have matching underscores for italics.")
+    }
+
+    if self.quote.contains("*") {
+      throw self.invalid("Quote must not contain asterisks; use underscores for italics.")
     }
   }
 }

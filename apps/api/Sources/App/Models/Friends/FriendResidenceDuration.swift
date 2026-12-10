@@ -25,7 +25,17 @@ struct FriendResidenceDuration: Codable, Sendable, Equatable {
 // extensions
 
 extension FriendResidenceDuration {
-  func isValid() async -> Bool {
-    self.start.isValidEarlyQuakerYear && self.end.isValidEarlyQuakerYear && self.start <= self.end
+  func validate() async throws {
+    if !self.start.isValidEarlyQuakerYear {
+      throw self.invalid("Start year must be between 1600 and 1900.")
+    }
+
+    if !self.end.isValidEarlyQuakerYear {
+      throw self.invalid("End year must be between 1600 and 1900.")
+    }
+
+    if self.start > self.end {
+      throw self.invalid("Start year must not be after end year.")
+    }
   }
 }

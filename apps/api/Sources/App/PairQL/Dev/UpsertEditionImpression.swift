@@ -28,7 +28,7 @@ extension UpsertEditionImpression: Resolver {
       publishedRevision: input.publishedRevision,
       productionToolchainRevision: input.productionToolchainRevision,
     )
-    guard await impression.isValid() else { throw ModelError.invalidEntity }
+    try await impression.validate()
     try await context.db.upsert(impression, conflictOn: [.id])
     await JoinedEntityCache.shared.flush()
     await LegacyRest.cachedData.flush()

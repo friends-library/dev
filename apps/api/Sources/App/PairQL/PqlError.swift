@@ -116,3 +116,13 @@ extension DuetSQLError: PqlErrorConvertible {
     }
   }
 }
+
+extension ModelValidationError: PqlErrorConvertible {
+  func pqlError(in context: some ResolverContext) -> PqlError {
+    context.error(
+      id: "c7e194b2",
+      type: .badRequest,
+      detail: self.message,
+    )
+  }
+}

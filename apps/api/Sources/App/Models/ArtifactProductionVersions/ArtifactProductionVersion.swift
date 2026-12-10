@@ -16,7 +16,9 @@ struct ArtifactProductionVersion: Codable, Sendable, Equatable {
 // extensions
 
 extension ArtifactProductionVersion {
-  func isValid() async -> Bool {
-    self.version.rawValue.isValidGitCommitFullSha
+  func validate() async throws {
+    if !self.version.rawValue.isValidGitCommitFullSha {
+      throw self.invalid("Version must be a full 40-character Git commit SHA.")
+    }
   }
 }

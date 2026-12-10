@@ -27,17 +27,31 @@ extension Model {
   }
 }
 
-enum ModelError: Error {
-  case invalidEntity
+struct ModelValidationError: Error, Equatable {
+  let message: String
 }
 
 protocol ApiModel: Model, Equatable {
+  func validate() async throws
   func isValid() async -> Bool
 }
 
 extension ApiModel {
+  func invalid(_ reason: String) -> ModelValidationError {
+    let message = "Invalid \(Self.self): \(reason)"
+    get(dependency: \.logger).warning("\(message)")
+    return ModelValidationError(message: message)
+  }
+
+  func validate() async throws {}
+
   func isValid() async -> Bool {
-    true
+    do {
+      try await self.validate()
+      return true
+    } catch {
+      return false
+    }
   }
 }
 

@@ -36,8 +36,14 @@ public struct VerifyEntityValidityJob: AsyncScheduledJob {
   func checkModelsValidity(_ Model: (some ApiModel).Type, _ name: String) async throws {
     let models = try await Model.query().all(in: self.db)
     for model in models {
-      if await model.isValid() == false {
-        await slackError("\(name) `\(model.id.uuidString.lowercased())` found in invalid state")
+      do {
+        try await model.validate()
+      } catch let error as ModelValidationError {
+        await slackError("\(name) `\(model.id.uuidString.lowercased())` invalid: \(error.message)")
+      } catch {
+        await slackError(
+          "\(name) `\(model.id.uuidString.lowercased())` validation errored: \(error)",
+        )
       }
     }
   }
