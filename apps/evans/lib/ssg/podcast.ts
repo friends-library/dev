@@ -37,7 +37,7 @@ export function generatePodcastFeeds(
       podcastXml({
         title: document.title,
         imageUrl: audiobook.podcastImageUrl,
-        loggedDownloadUrl: audiobook.podcastLoggedDownloadUrl.hq,
+        loggedDownloadUrl: audiobook.podcastLoggedDownloadUrl[quality],
         sourcePath: audiobook.sourcePath[quality],
         description: document.description,
         friendName: document.friendName,
